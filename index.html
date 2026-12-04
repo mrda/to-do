@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>To-Do</title>
+<style>
+  :root {
+    --ink: #121212;
+    --cream: #fdf3e1;
+    --paper: #fffaf1;
+    --white: #ffffff;
+    --teal: #0f8079;
+    --blue: #5d5ff0;
+    --yellow: #ffc53d;
+    --pink: #f4427c;
+    --muted: #6b6457;
+    --line: 3px solid var(--ink);
+    --shadow: 0 6px 0 var(--ink);
+    --shadow-sm: 0 4px 0 var(--ink);
+    --radius: 22px;
+    --font: "Inter", "SF Pro Display", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: var(--font);
+    color: var(--ink);
+    background: var(--cream);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 28px; }
+
+  /* ---------- Header ---------- */
+  .topbar { background: var(--teal); border-bottom: var(--line); color: var(--white); }
+  .topbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 40px; height: 40px; border-radius: 10px; background: var(--ink); color: var(--yellow);
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .logo svg { width: 22px; height: 22px; }
+  .brand h1 { font-size: 1.35rem; font-weight: 850; letter-spacing: -0.03em; line-height: 1.05; }
+  .brand p { font-size: 0.85rem; font-weight: 600; opacity: 0.9; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--cream); color: var(--ink); border: var(--line); border-radius: 999px;
+    padding: 7px 16px; font-weight: 750; font-size: 0.92rem; box-shadow: var(--shadow-sm); white-space: nowrap;
+  }
+  .status-pill .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+  .status-pill.saved .dot { background: #19a464; }
+  .status-pill.off .dot { background: var(--pink); }
+
+  /* ---------- Hero (composer + stats) ---------- */
+  .hero {
+    background-color: var(--blue);
+    background-image: radial-gradient(rgba(18, 18, 18, 0.28) 1.3px, transparent 1.6px);
+    background-size: 18px 18px;
+    border-bottom: var(--line);
+    padding: 28px 0 40px;
+  }
+  .banner {
+    background: var(--yellow); border: var(--line); border-radius: 14px; box-shadow: var(--shadow-sm);
+    padding: 10px 16px; font-weight: 650; margin-bottom: 20px;
+  }
+  .card {
+    background: var(--cream); border: var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .composer { padding: 24px 24px 20px; }
+  .composer input[type=text] {
+    width: 100%; border: none; background: transparent; outline: none;
+    font-size: 1.35rem; font-weight: 550; padding: 4px 2px 26px;
+  }
+  .composer input[type=text]::placeholder { color: #a39a8a; }
+  .composer-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .composer-status { display: flex; align-items: center; gap: 10px; font-weight: 750; margin-right: auto; }
+  .composer-status::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border: var(--line); border-radius: 999px; background: var(--white);
+    padding: 10px 20px; font-weight: 800; font-size: 1rem; line-height: 1.1;
+    box-shadow: var(--shadow-sm); transition: transform .08s ease, box-shadow .08s ease, background .15s;
+    white-space: nowrap;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 5px 0 var(--ink); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  .btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .btn-primary { background: var(--pink); color: var(--white); font-size: 1.15rem; padding: 12px 26px; }
+  .btn-danger { background: var(--pink); color: var(--white); }
+  .btn-sm { padding: 7px 14px; font-size: 0.9rem; }
+
+  .cat-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 2.5px solid var(--ink); border-radius: 999px;
+    padding: 5px 10px 5px 12px; font-weight: 750; font-size: 0.86rem; line-height: 1.1;
+    background: var(--white); white-space: nowrap; max-width: 100%;
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .cat-pill:hover { box-shadow: 0 3px 0 var(--ink); transform: translateY(-1px); }
+  .cat-pill .name { overflow: hidden; text-overflow: ellipsis; }
+  .cat-pill svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .composer .cat-pill { padding: 9px 14px 9px 16px; font-size: 0.95rem; border-width: 3px; box-shadow: var(--shadow-sm); }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 26px; }
+  .stat { padding: 20px 22px 18px; min-height: 150px; display: flex; flex-direction: column; }
+  .stat .label { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+  .stat .num { font-size: 4.2rem; font-weight: 900; letter-spacing: -0.05em; line-height: 1; margin: 10px 0 6px; font-variant-numeric: tabular-nums; }
+  .stat .sub { font-weight: 750; margin-top: auto; }
+  .stat.yellow { background: var(--yellow); }
+  .stat.teal { background: var(--teal); color: var(--white); }
+  .stat.white { background: var(--white); }
+  .stat.pink { background: var(--pink); color: var(--white); }
+  .num.bump { animation: bump .35s ease; }
+  @keyframes bump { 40% { transform: scale(1.12); } }
+
+  /* ---------- List section ---------- */
+  .list-section { padding: 44px 0 30px; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  h2 { font-size: 2.6rem; font-weight: 900; letter-spacing: -0.045em; line-height: 1; }
+  .section-head .count { font-weight: 750; color: var(--muted); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; align-items: center; }
+  .chip {
+    display: inline-flex; align-items: stretch; border: var(--line); border-radius: 999px;
+    background: var(--white); box-shadow: var(--shadow-sm); overflow: hidden;
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .chip:hover { transform: translateY(-1px); box-shadow: 0 5px 0 var(--ink); }
+  .chip > button { border: none; background: transparent; display: inline-flex; align-items: center; gap: 8px; font-weight: 750; }
+  .chip .chip-main { padding: 8px 14px; }
+  .chip .chip-del { padding: 0 10px 0 4px; opacity: 0; width: 0; padding: 0; overflow: hidden; transition: opacity .15s; }
+  .chip:hover .chip-del, .chip:focus-within .chip-del { opacity: 1; width: auto; padding: 0 11px 0 2px; }
+  .chip .chip-del svg { width: 14px; height: 14px; }
+  .chip .swatch { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); flex-shrink: 0; }
+  .chip .n {
+    font-size: 0.78rem; font-weight: 800; background: var(--cream); border: 2px solid var(--ink);
+    border-radius: 999px; padding: 1px 7px; min-width: 24px; text-align: center;
+  }
+  .chip.active { background: var(--ink); color: var(--cream); }
+  .chip.active .swatch { border-color: var(--cream); }
+  .chip.active .n { background: var(--cream); color: var(--ink); border-color: var(--cream); }
+  .chip.add { border-style: dashed; box-shadow: none; background: transparent; }
+  .chip.add:hover { background: var(--white); box-shadow: var(--shadow-sm); }
+  .chip-form { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 14px; }
+  .chip-form input { border: none; outline: none; background: transparent; width: 150px; font-weight: 700; }
+  .chip-form .btn { padding: 5px 12px; font-size: 0.85rem; box-shadow: none; border-width: 2.5px; }
+  .shake { animation: shake .35s ease; }
+  @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+  .todos { list-style: none; display: flex; flex-direction: column; gap: 14px; }
+  .todo {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--white); border: var(--line); border-radius: 18px; box-shadow: 0 5px 0 var(--ink);
+    padding: 14px 14px 14px 16px;
+  }
+  .todo.enter { animation: enter .32s cubic-bezier(.3, 1.4, .5, 1); }
+  @keyframes enter { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+  .todo .text { flex: 1; min-width: 0; font-size: 1.08rem; font-weight: 600; overflow-wrap: anywhere; }
+  .todo.done { background: var(--paper); box-shadow: 0 3px 0 var(--ink); }
+  .todo.done .text { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--muted); }
+  .todo.done .cat-pill { opacity: .65; }
+
+  .check {
+    width: 30px; height: 30px; border: var(--line); border-radius: 9px; background: var(--white);
+    display: grid; place-items: center; flex-shrink: 0; transition: background .15s;
+  }
+  .check svg { width: 18px; height: 18px; color: var(--white); opacity: 0; transform: scale(.4); transition: opacity .15s, transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+  .check:hover { background: #e9f6f4; }
+  .check[aria-checked="true"] { background: var(--teal); }
+  .check[aria-checked="true"] svg { opacity: 1; transform: scale(1); }
+
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 10px; border: 2.5px solid transparent; background: transparent;
+    display: grid; place-items: center; flex-shrink: 0; color: var(--muted); transition: background .15s, border-color .15s, color .15s, opacity .15s;
+  }
+  .icon-btn svg { width: 18px; height: 18px; }
+  .icon-btn:hover { background: #ffe4ec; border-color: var(--ink); color: var(--ink); }
+  .todo .icon-btn { opacity: 0; }
+  .todo:hover .icon-btn, .todo:focus-within .icon-btn { opacity: 1; }
+  @media (hover: none) { .todo .icon-btn { opacity: 1; } }
+
+  .empty {
+    border: 3px dashed var(--ink); border-radius: 18px; padding: 34px 20px; text-align: center;
+    font-weight: 700; color: var(--muted); background: rgba(255, 255, 255, .45);
+  }
+  .empty strong { display: block; color: var(--ink); font-size: 1.2rem; font-weight: 850; margin-bottom: 4px; }
+
+  .done-toggle {
+    display: inline-flex; align-items: center; gap: 10px; margin: 34px 0 14px;
+    border: none; background: none; font-size: 1.5rem; font-weight: 900; letter-spacing: -0.03em;
+  }
+  .done-toggle svg { width: 22px; height: 22px; transition: transform .2s; }
+  .done-toggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
+  .done-toggle .n { font-size: 0.9rem; font-weight: 800; background: var(--yellow); border: 2.5px solid var(--ink); border-radius: 999px; padding: 1px 9px; }
+
+  /* ---------- Data footer ---------- */
+  .data-card { margin: 40px 0 50px; padding: 22px 24px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; background: var(--white); }
+  .data-card .info { margin-right: auto; }
+  .data-card .info strong { display: block; font-size: 1.1rem; font-weight: 850; }
+  .data-card .info span { color: var(--muted); font-weight: 600; font-size: 0.92rem; }
+  .data-card .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* ---------- Menu ---------- */
+  .menu {
+    position: fixed; z-index: 50; min-width: 220px; max-width: 300px; max-height: 320px; overflow-y: auto;
+    list-style: none; padding: 6px; background: var(--white); border: var(--line); border-radius: 16px;
+    box-shadow: var(--shadow); outline: none; animation: pop .14s ease-out;
+  }
+  .menu[hidden] { display: none; }
+  @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
+  .menu li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; font-weight: 700; cursor: pointer; user-select: none; }
+  .menu li .swatch { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); flex-shrink: 0; }
+  .menu li .label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu li .tick { width: 16px; height: 16px; visibility: hidden; }
+  .menu li[aria-selected="true"] .tick { visibility: visible; }
+  .menu li.active { background: var(--cream); box-shadow: inset 0 0 0 2px var(--ink); }
+
+  /* ---------- Dialog ---------- */
+  dialog.modal {
+    margin: auto; border: var(--line); border-radius: var(--radius); box-shadow: 0 8px 0 var(--ink);
+    background: var(--cream); color: var(--ink); padding: 26px 26px 22px; width: min(440px, calc(100vw - 32px));
+  }
+  dialog.modal[open] { animation: pop .18s ease-out; }
+  dialog.modal::backdrop { background: rgba(18, 18, 18, .45); backdrop-filter: blur(3px); }
+  dialog.modal h3 { font-size: 1.6rem; font-weight: 900; letter-spacing: -0.035em; margin-bottom: 8px; }
+  dialog.modal p { font-weight: 550; color: #3b362e; line-height: 1.45; }
+  dialog.modal .row { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; z-index: 60; transform: translate(-50%, 24px);
+    background: var(--ink); color: var(--cream); border-radius: 999px; padding: 11px 20px;
+    font-weight: 750; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+    box-shadow: 0 4px 0 rgba(0,0,0,.25); max-width: calc(100vw - 32px); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 860px) {
+    .stats { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .stat .num { font-size: 3.4rem; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 16px; }
+    .brand p { display: none; }
+    .status-pill { padding: 6px 12px; font-size: 0.82rem; }
+    .hero { padding: 20px 0 30px; }
+    .composer { padding: 18px 16px 16px; }
+    .composer input[type=text] { font-size: 1.15rem; padding-bottom: 18px; }
+    .composer-status { width: 100%; margin-bottom: 4px; }
+    .composer .cat-pill { flex: 1; justify-content: space-between; }
+    .btn-primary { font-size: 1.05rem; padding: 11px 20px; }
+    .stat { min-height: 124px; padding: 16px; }
+    .stat .num { font-size: 2.8rem; }
+    .stat .label { font-size: 0.7rem; letter-spacing: 0.1em; }
+    .stat .sub { font-size: 0.9rem; }
+    h2 { font-size: 2rem; }
+    .todo { gap: 10px; padding: 12px; flex-wrap: wrap; }
+    .todo .text { flex-basis: calc(100% - 90px); }
+    .todo .cat-pill { margin-left: 40px; }
+    .todo .icon-btn { margin-left: auto; }
+    .data-card .actions { width: 100%; }
+    .data-card .actions .btn { flex: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </div>
+        <div>
+          <h1>To-Do</h1>
+          <p>Your list, sorted</p>
+        </div>
+      </div>
+      <div class="status-pill" id="statusPill" role="status" aria-live="polite"><span class="dot"></span><span id="statusText">Nothing stored</span></div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="wrap">
+      <div class="banner" id="storageBanner" hidden>
+        This browser is blocking storage, so your list won't be saved after you close the page.
+      </div>
+
+      <form class="card composer" id="composer" autocomplete="off">
+        <label for="newTodo" class="sr-only">New task</label>
+        <input type="text" id="newTodo" maxlength="300" placeholder="What needs doing?">
+        <div class="composer-row">
+          <span class="composer-status" id="composerStatus">Nothing on the list yet.</span>
+          <button type="button" class="cat-pill" id="composerCat" aria-haspopup="listbox"></button>
+          <button type="submit" class="btn btn-primary">Add task
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </form>
+
+      <div class="stats">
+        <div class="card stat yellow"><span class="label">Done today</span><span class="num" id="statToday">0</span><span class="sub" id="subToday">tasks finished</span></div>
+        <div class="card stat teal"><span class="label">This week</span><span class="num" id="statWeek">0</span><span class="sub">done since Monday</span></div>
+        <div class="card stat white"><span class="label">Still to do</span><span class="num" id="statOpen">0</span><span class="sub" id="subOpen">open tasks</span></div>
+        <div class="card stat pink"><span class="label">Categories</span><span class="num" id="statCats">0</span><span class="sub" id="subCats">ways to sort</span></div>
+      </div>
+    </div>
+  </section>
+
+  <main class="list-section">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Your list</h2>
+        <span class="count" id="listCount"></span>
+      </div>
+      <div class="chips" id="chips" role="toolbar" aria-label="Filter by category"></div>
+      <ul class="todos" id="openList" aria-label="Open tasks"></ul>
+      <div id="doneWrap"></div>
+
+      <section class="card data-card" aria-label="Your data">
+        <div class="info">
+          <strong>Your data</strong>
+          <span>Stored only in this browser · <span id="storageUsed">Storage used: 0 B</span></span>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn-sm" id="exportBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Export
+          </button>
+          <button type="button" class="btn btn-sm" id="importBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 21h16"/></svg>Import
+          </button>
+          <button type="button" class="btn btn-sm btn-danger" id="clearBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Clear all
+          </button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <ul class="menu" id="menu" role="listbox" tabindex="-1" hidden></ul>
+
+  <dialog class="modal" id="confirmDialog" aria-labelledby="confirmTitle">
+    <h3 id="confirmTitle"></h3>
+    <p id="confirmBody"></p>
+    <div class="row">
+      <button type="button" class="btn btn-sm" value="cancel" id="confirmCancel">Cancel</button>
+      <button type="button" class="btn btn-sm btn-danger" value="ok" id="confirmOk">Confirm</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------------------------------------------------------------------------
+  // Constants
+  // ---------------------------------------------------------------------------
+  const KEY = 'todo-agent:v1';
+  const MAX_TEXT = 300;
+  const MAX_CAT = 24;
+  const PALETTE = ['#ffc53d', '#0f8079', '#f4427c', '#5d5ff0', '#ff8a3d', '#2fbf71', '#a259ff', '#ffffff'];
+  const UNCAT = { id: null, name: 'Uncategorised', color: '#e7dfd0' };
+
+  const ICON = {
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+    caret: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true" style="width:14px;height:14px"><path d="M12 5v14M5 12h14"/></svg>',
+    tick: '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  };
+
+  const $ = id => document.getElementById(id);
+  const els = {
+    statusPill: $('statusPill'), statusText: $('statusText'), banner: $('storageBanner'),
+    composer: $('composer'), input: $('newTodo'), composerStatus: $('composerStatus'), composerCat: $('composerCat'),
+    statToday: $('statToday'), statWeek: $('statWeek'), statOpen: $('statOpen'), statCats: $('statCats'),
+    listCount: $('listCount'), chips: $('chips'), openList: $('openList'), doneWrap: $('doneWrap'),
+    storageUsed: $('storageUsed'), exportBtn: $('exportBtn'), importBtn: $('importBtn'), importFile: $('importFile'),
+    clearBtn: $('clearBtn'), menu: $('menu'), toast: $('toast'),
+    dialog: $('confirmDialog'), dTitle: $('confirmTitle'), dBody: $('confirmBody'), dOk: $('confirmOk'), dCancel: $('confirmCancel'),
+  };
+
+  // ---------------------------------------------------------------------------
+  // Helpers
+  // ---------------------------------------------------------------------------
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+  function textOn(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map(v => {
+      v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.32 ? '#121212' : '#ffffff';
+  }
+
+  function formatBytes(n) {
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    return `${(n / 1024 / 1024).toFixed(2)} MB`;
+  }
+
+  function startOfToday() { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  function startOfWeek() {
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // back to Monday
+    return d.getTime();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Storage
+  // ---------------------------------------------------------------------------
+  const storageOK = (() => {
+    try { const k = '__todo_test__'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true; }
+    catch { return false; }
+  })();
+
+  function seed() {
+    // Kept in memory only; nothing is written until the user changes something
+    return {
+      version: 1,
+      categories: [
+        { id: uid(), name: 'Personal', color: PALETTE[0] },
+        { id: uid(), name: 'Work', color: PALETTE[1] },
+        { id: uid(), name: 'Errands', color: PALETTE[2] },
+      ],
+      todos: [],
+    };
+  }
+
+  // Validate and clean data from storage or an imported file
+  function sanitize(d) {
+    if (!d || typeof d !== 'object' || !Array.isArray(d.categories) || !Array.isArray(d.todos)) {
+      throw new Error("This doesn't look like a to-do export.");
+    }
+    const seenCat = new Set();
+    const categories = [];
+    d.categories.forEach((c, i) => {
+      if (!c || typeof c.name !== 'string' || !c.name.trim()) return;
+      let id = typeof c.id === 'string' && c.id ? c.id.slice(0, 40) : uid();
+      if (seenCat.has(id)) id = uid();
+      seenCat.add(id);
+      categories.push({
+        id,
+        name: c.name.trim().slice(0, MAX_CAT),
+        color: /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : PALETTE[i % PALETTE.length],
+      });
+    });
+    const seenTodo = new Set();
+    const todos = [];
+    const num = v => (typeof v === 'number' && isFinite(v) && v > 0 ? v : null);
+    d.todos.forEach(t => {
+      if (!t || typeof t.text !== 'string' || !t.text.trim()) return;
+      let id = typeof t.id === 'string' && t.id ? t.id.slice(0, 40) : uid();
+      if (seenTodo.has(id)) id = uid();
+      seenTodo.add(id);
+      const done = t.done === true;
+      todos.push({
+        id,
+        text: t.text.trim().slice(0, MAX_TEXT),
+        categoryId: seenCat.has(t.categoryId) ? t.categoryId : null,
+        done,
+        createdAt: num(t.createdAt) || Date.now(),
+        doneAt: done ? (num(t.doneAt) || Date.now()) : null,
+      });
+    });
+    return { version: 1, categories, todos };
+  }
+
+  function load() {
+    if (!storageOK) return null;
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return null;
+    try { return sanitize(JSON.parse(raw)); }
+    catch { toast("Saved list couldn't be read, so starting fresh"); return null; }
+  }
+
+  function save() {
+    if (!storageOK) return;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch { toast("Couldn't save: browser storage is full"); }
+  }
+
+  function storedBytes() {
+    if (!storageOK) return 0;
+    const raw = localStorage.getItem(KEY);
+    // Browsers store strings as UTF-16, so 2 bytes per character (key + value)
+    return raw ? (KEY.length + raw.length) * 2 : 0;
+  }
+
+  // ---------------------------------------------------------------------------
+  // State
+  // ---------------------------------------------------------------------------
+  let state = load() || seed();
+  const ui = { filter: 'all', composerCat: undefined, doneOpen: true, addingCat: false, enterId: null };
+
+  const catById = id => state.categories.find(c => c.id === id) || UNCAT;
+
+  function commit() { save(); render(); }
+
+  // ---------------------------------------------------------------------------
+  // Rendering
+  // ---------------------------------------------------------------------------
+  function catPillHTML(cat, attrs = '') {
+    return `<button type="button" class="cat-pill" ${attrs} style="background:${cat.color};color:${textOn(cat.color)}">` +
+      `<span class="name">${esc(cat.name)}</span>${ICON.caret}</button>`;
+  }
+
+  function todoHTML(t) {
+    const cat = catById(t.categoryId);
+    return `<li class="todo${t.done ? ' done' : ''}${ui.enterId === t.id ? ' enter' : ''}" data-id="${esc(t.id)}">` +
+      `<button type="button" class="check" role="checkbox" aria-checked="${t.done}" data-action="toggle" aria-label="Mark “${esc(t.text)}” as ${t.done ? 'not done' : 'done'}">${ICON.check}</button>` +
+      `<span class="text">${esc(t.text)}</span>` +
+      catPillHTML(cat, `data-action="cat" aria-haspopup="listbox" aria-label="Category: ${esc(cat.name)}. Change category"`) +
+      `<button type="button" class="icon-btn" data-action="delete" aria-label="Delete “${esc(t.text)}”" title="Delete">${ICON.trash}</button>` +
+      `</li>`;
+  }
+
+  function setNum(el, n) {
+    if (el.textContent !== String(n)) {
+      el.textContent = n;
+      el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    }
+  }
+
+  function renderStats() {
+    const today = startOfToday(), week = startOfWeek();
+    const done = state.todos.filter(t => t.done);
+    setNum(els.statToday, done.filter(t => t.doneAt >= today).length);
+    setNum(els.statWeek, done.filter(t => t.doneAt >= week).length);
+    setNum(els.statOpen, state.todos.length - done.length);
+    setNum(els.statCats, state.categories.length);
+    const nToday = done.filter(t => t.doneAt >= today).length;
+    const nOpen = state.todos.length - done.length;
+    $('subToday').textContent = nToday === 1 ? 'task finished' : 'tasks finished';
+    $('subOpen').textContent = nOpen === 1 ? 'open task' : 'open tasks';
+    $('subCats').textContent = state.categories.length === 1 ? 'way to sort' : 'ways to sort';
+  }
+
+  function renderComposer() {
+    const open = state.todos.filter(t => !t.done).length;
+    els.composerStatus.textContent = state.todos.length === 0 ? 'Nothing on the list yet.'
+      : open === 0 ? 'All done. Nice work!'
+      : `${plural(open, 'task', 'tasks')} to go.`;
+    if (ui.composerCat !== null && !state.categories.some(c => c.id === ui.composerCat)) {
+      ui.composerCat = state.categories[0] ? state.categories[0].id : null;
+    }
+    const cat = catById(ui.composerCat);
+    els.composerCat.style.background = cat.color;
+    els.composerCat.style.color = textOn(cat.color);
+    els.composerCat.innerHTML = `<span class="name">${esc(cat.name)}</span>${ICON.caret}`;
+    els.composerCat.setAttribute('aria-label', `New task category: ${cat.name}. Change category`);
+  }
+
+  function renderChips() {
+    const openIn = id => state.todos.filter(t => !t.done && (id === 'all' || t.categoryId === id)).length;
+    const hasUncat = state.todos.some(t => t.categoryId === null);
+    if (ui.filter !== 'all' && ui.filter !== 'none' && !state.categories.some(c => c.id === ui.filter)) ui.filter = 'all';
+    if (ui.filter === 'none' && !hasUncat) ui.filter = 'all';
+
+    const chip = (id, name, color, n, deletable) =>
+      `<div class="chip${ui.filter === id ? ' active' : ''}">` +
+        `<button type="button" class="chip-main" data-filter="${esc(id)}" aria-pressed="${ui.filter === id}">` +
+          (color ? `<span class="swatch" style="background:${color}"></span>` : '') +
+          `${esc(name)}<span class="n">${n}</span></button>` +
+        (deletable ? `<button type="button" class="chip-del" data-delcat="${esc(id)}" aria-label="Delete category ${esc(name)}" title="Delete category">${ICON.x}</button>` : '') +
+      `</div>`;
+
+    let html = chip('all', 'All', null, openIn('all'), false);
+    state.categories.forEach(c => { html += chip(c.id, c.name, c.color, openIn(c.id), true); });
+    if (hasUncat) html += chip('none', UNCAT.name, UNCAT.color, state.todos.filter(t => !t.done && t.categoryId === null).length, false);
+
+    html += ui.addingCat
+      ? `<form class="chip chip-form" id="catForm"><label for="catName" class="sr-only">New category name</label>` +
+        `<input id="catName" maxlength="${MAX_CAT}" placeholder="Category name"><button type="submit" class="btn">Add</button>` +
+        `<button type="button" class="btn" data-cancelcat>Cancel</button></form>`
+      : `<div class="chip add"><button type="button" class="chip-main" data-addcat>${ICON.plus}New category</button></div>`;
+    els.chips.innerHTML = html;
+    if (ui.addingCat) $('catName').focus();
+  }
+
+  function renderList() {
+    const inFilter = t => ui.filter === 'all' || (ui.filter === 'none' ? t.categoryId === null : t.categoryId === ui.filter);
+    const open = state.todos.filter(t => !t.done && inFilter(t)).sort((a, b) => b.createdAt - a.createdAt);
+    const done = state.todos.filter(t => t.done && inFilter(t)).sort((a, b) => b.doneAt - a.doneAt);
+    const filterName = ui.filter === 'all' ? null : ui.filter === 'none' ? UNCAT.name : catById(ui.filter).name;
+
+    if (open.length) {
+      els.openList.innerHTML = open.map(todoHTML).join('');
+    } else {
+      const msg = state.todos.length === 0
+        ? '<strong>Nothing here yet</strong>Add your first task above.'
+        : filterName
+          ? `<strong>Nothing to do in ${esc(filterName)}</strong>${done.length ? 'Everything here is done.' : 'Add a task with this category above.'}`
+          : '<strong>All clear</strong>Every task is done.';
+      els.openList.innerHTML = `<li class="empty">${msg}</li>`;
+    }
+
+    els.doneWrap.innerHTML = done.length
+      ? `<button type="button" class="done-toggle" aria-expanded="${ui.doneOpen}" aria-controls="doneList" data-toggledone>${ICON.caret}Done <span class="n">${done.length}</span></button>` +
+        `<ul class="todos" id="doneList" aria-label="Completed tasks"${ui.doneOpen ? '' : ' hidden'}>${done.map(todoHTML).join('')}</ul>`
+      : '';
+
+    const total = state.todos.filter(inFilter).length;
+    els.listCount.textContent = total ? `${open.length} open · ${done.length} done` : '';
+  }
+
+  function renderStorage() {
+    const bytes = storedBytes();
+    els.storageUsed.textContent = `Storage used: ${formatBytes(bytes)}`;
+    els.banner.hidden = storageOK;
+    els.statusPill.classList.toggle('saved', storageOK && bytes > 0);
+    els.statusPill.classList.toggle('off', !storageOK);
+    els.statusText.textContent = !storageOK ? 'Not saving' : bytes ? 'Saved' : 'Nothing stored';
+  }
+
+  function render() {
+    renderStats();
+    renderComposer();
+    renderChips();
+    renderList();
+    renderStorage();
+    ui.enterId = null;
+  }
+
+  // Re-render while keeping keyboard focus on the same control
+  function renderKeepFocus(id, action) {
+    render();
+    const el = document.querySelector(`.todo[data-id="${CSS.escape(id)}"] [data-action="${action}"]`);
+    if (el) el.focus({ preventScroll: true });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Actions
+  // ---------------------------------------------------------------------------
+  function addTodo(text) {
+    text = text.trim().slice(0, MAX_TEXT);
+    if (!text) { els.input.value = ''; els.composer.classList.remove('shake'); void els.composer.offsetWidth; els.composer.classList.add('shake'); return false; }
+    const t = { id: uid(), text, categoryId: ui.composerCat ?? null, done: false, createdAt: Date.now(), doneAt: null };
+    state.todos.push(t);
+    ui.enterId = t.id;
+    commit();
+    return true;
+  }
+
+  function toggleTodo(id) {
+    const t = state.todos.find(x => x.id === id);
+    if (!t) return;
+    t.done = !t.done;
+    t.doneAt = t.done ? Date.now() : null;
+    ui.enterId = id;
+    save();
+    renderKeepFocus(id, 'toggle');
+    toast(t.done ? 'Done! ✓' : 'Moved back to your list');
+  }
+
+  function deleteTodo(id) {
+    const i = state.todos.findIndex(x => x.id === id);
+    if (i < 0) return;
+    const [removed] = state.todos.splice(i, 1);
+    commit();
+    toast(`Deleted “${removed.text.length > 30 ? removed.text.slice(0, 30) + '…' : removed.text}”`);
+    els.input.focus({ preventScroll: true });
+  }
+
+  function setTodoCategory(id, catId) {
+    const t = state.todos.find(x => x.id === id);
+    if (!t || t.categoryId === catId) return;
+    t.categoryId = catId;
+    save();
+    renderKeepFocus(id, 'cat');
+    toast(`Moved to ${catById(catId).name}`);
+  }
+
+  function addCategory(name) {
+    name = name.trim().slice(0, MAX_CAT);
+    const form = $('catForm');
+    const reject = msg => { toast(msg); form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); $('catName').focus(); };
+    if (!name) return reject('Give the category a name');
+    if (name.toLowerCase() === UNCAT.name.toLowerCase() || state.categories.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+      return reject(`There's already a category called ${name}`);
+    }
+    const used = new Set(state.categories.map(c => c.color));
+    const color = PALETTE.find(c => !used.has(c)) || PALETTE[state.categories.length % PALETTE.length];
+    state.categories.push({ id: uid(), name, color });
+    ui.addingCat = false;
+    commit();
+    toast(`Added category ${name}`);
+    const chipBtn = els.chips.querySelector('[data-addcat]');
+    if (chipBtn) chipBtn.focus({ preventScroll: true });
+  }
+
+  async function deleteCategory(id) {
+    const cat = state.categories.find(c => c.id === id);
+    if (!cat) return;
+    const n = state.todos.filter(t => t.categoryId === id).length;
+    const ok = await confirmDialog({
+      title: `Delete ${cat.name}?`,
+      body: n ? `${plural(n, 'task', 'tasks')} in this category will become Uncategorised. The tasks themselves are kept.` : 'This category has no tasks.',
+      confirm: 'Delete category',
+    });
+    if (!ok) return;
+    state.categories = state.categories.filter(c => c.id !== id);
+    state.todos.forEach(t => { if (t.categoryId === id) t.categoryId = null; });
+    if (ui.filter === id) ui.filter = 'all';
+    commit();
+    toast(`Deleted category ${cat.name}`);
+  }
+
+  function exportData() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `todos-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast(`Exported ${plural(state.todos.length, 'task', 'tasks')}`);
+  }
+
+  async function importData(file) {
+    let data;
+    try {
+      if (file.size > 5 * 1024 * 1024) throw new Error('That file is too big to be a to-do export.');
+      data = sanitize(JSON.parse(await file.text()));
+    } catch (e) {
+      toast(e instanceof SyntaxError ? "That file isn't valid JSON" : e.message);
+      return;
+    }
+    if (state.todos.length) {
+      const ok = await confirmDialog({
+        title: 'Replace your list?',
+        body: `This replaces your ${plural(state.todos.length, 'task', 'tasks')} with ${plural(data.todos.length, 'task', 'tasks')} and ${plural(data.categories.length, 'category', 'categories')} from “${file.name}”.`,
+        confirm: 'Replace',
+      });
+      if (!ok) return;
+    }
+    state = data;
+    ui.filter = 'all';
+    ui.composerCat = undefined;
+    commit();
+    toast(`Imported ${plural(data.todos.length, 'task', 'tasks')}`);
+  }
+
+  async function clearAll() {
+    const ok = await confirmDialog({
+      title: 'Clear everything?',
+      body: 'This permanently deletes all your tasks and categories from this browser and frees the storage they use. Export first if you want a backup.',
+      confirm: 'Clear all',
+    });
+    if (!ok) return;
+    if (storageOK) localStorage.removeItem(KEY);
+    state = seed();
+    ui.filter = 'all';
+    ui.composerCat = undefined;
+    ui.addingCat = false;
+    render();
+    toast('All cleared. Nothing is stored now.');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Category menu (accessible listbox)
+  // ---------------------------------------------------------------------------
+  const menu = { anchor: null, onChoose: null, options: [], active: -1 };
+
+  function openMenu(anchor, current, onChoose, label) {
+    closeMenu(false);
+    menu.anchor = anchor;
+    menu.onChoose = onChoose;
+    menu.options = [...state.categories, UNCAT];
+    els.menu.setAttribute('aria-label', label);
+    els.menu.innerHTML = menu.options.map((c, i) =>
+      `<li role="option" id="menu-opt-${i}" aria-selected="${c.id === current}">` +
+        `<span class="swatch" style="background:${c.color}"></span><span class="label">${esc(c.name)}</span>${ICON.tick}</li>`
+    ).join('');
+    els.menu.hidden = false;
+    anchor.setAttribute('aria-expanded', 'true');
+
+    // Position below the anchor, or above it if there isn't room
+    const r = anchor.getBoundingClientRect();
+    const m = els.menu.getBoundingClientRect();
+    const below = window.innerHeight - r.bottom - 12;
+    const top = (m.height > below && r.top > below) ? Math.max(8, r.top - m.height - 8) : r.bottom + 8;
+    const left = Math.min(Math.max(8, r.left), window.innerWidth - m.width - 8);
+    els.menu.style.top = `${top}px`;
+    els.menu.style.left = `${left}px`;
+
+    setActive(Math.max(0, menu.options.findIndex(c => c.id === current)));
+    els.menu.focus({ preventScroll: true });
+  }
+
+  function setActive(i) {
+    menu.active = i;
+    [...els.menu.children].forEach((li, j) => li.classList.toggle('active', j === i));
+    els.menu.setAttribute('aria-activedescendant', `menu-opt-${i}`);
+    els.menu.children[i]?.scrollIntoView({ block: 'nearest' });
+  }
+
+  function closeMenu(refocus = true) {
+    if (els.menu.hidden) return;
+    els.menu.hidden = true;
+    const anchor = menu.anchor;
+    if (anchor) {
+      anchor.setAttribute('aria-expanded', 'false');
+      if (refocus && document.contains(anchor)) anchor.focus({ preventScroll: true });
+    }
+    menu.anchor = null;
+  }
+
+  function chooseActive() {
+    const opt = menu.options[menu.active];
+    const cb = menu.onChoose;
+    closeMenu(true);
+    if (opt && cb) cb(opt.id);
+  }
+
+  els.menu.addEventListener('keydown', e => {
+    const n = menu.options.length;
+    switch (e.key) {
+      case 'ArrowDown': e.preventDefault(); setActive((menu.active + 1) % n); break;
+      case 'ArrowUp': e.preventDefault(); setActive((menu.active - 1 + n) % n); break;
+      case 'Home': e.preventDefault(); setActive(0); break;
+      case 'End': e.preventDefault(); setActive(n - 1); break;
+      case 'Enter': case ' ': e.preventDefault(); chooseActive(); break;
+      case 'Escape': e.preventDefault(); closeMenu(true); break;
+      case 'Tab': closeMenu(false); break;
+      default:
+        if (/^\S$/.test(e.key)) {
+          const k = e.key.toLowerCase();
+          for (let s = 1; s <= n; s++) {
+            const j = (menu.active + s) % n;
+            if (menu.options[j].name.toLowerCase().startsWith(k)) { setActive(j); break; }
+          }
+        }
+    }
+  });
+  els.menu.addEventListener('mousemove', e => {
+    const li = e.target.closest('li');
+    if (li) { const i = [...els.menu.children].indexOf(li); if (i !== menu.active) setActive(i); }
+  });
+  els.menu.addEventListener('click', e => { if (e.target.closest('li')) chooseActive(); });
+  document.addEventListener('mousedown', e => {
+    if (!els.menu.hidden && !els.menu.contains(e.target) && !(menu.anchor && menu.anchor.contains(e.target))) closeMenu(false);
+  });
+  window.addEventListener('resize', () => closeMenu(false));
+  window.addEventListener('scroll', () => closeMenu(false), { passive: true });
+
+  // ---------------------------------------------------------------------------
+  // Confirm dialog
+  // ---------------------------------------------------------------------------
+  function confirmDialog({ title, body, confirm }) {
+    return new Promise(resolve => {
+      els.dTitle.textContent = title;
+      els.dBody.textContent = body;
+      els.dOk.textContent = confirm;
+      const done = result => {
+        els.dOk.removeEventListener('click', onOk);
+        els.dCancel.removeEventListener('click', onCancel);
+        els.dialog.removeEventListener('close', onClose);
+        if (els.dialog.open) els.dialog.close();
+        resolve(result);
+      };
+      const onOk = () => done(true);
+      const onCancel = () => done(false);
+      const onClose = () => done(false);
+      els.dOk.addEventListener('click', onOk);
+      els.dCancel.addEventListener('click', onCancel);
+      els.dialog.addEventListener('close', onClose);
+      els.dialog.showModal();
+      els.dCancel.focus();
+    });
+  }
+  // Clicking the backdrop cancels
+  els.dialog.addEventListener('click', e => { if (e.target === els.dialog) els.dialog.close(); });
+
+  // ---------------------------------------------------------------------------
+  // Toast
+  // ---------------------------------------------------------------------------
+  let toastTimer;
+  function toast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2200);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Events
+  // ---------------------------------------------------------------------------
+  els.composer.addEventListener('submit', e => {
+    e.preventDefault();
+    if (addTodo(els.input.value)) els.input.value = '';
+    els.input.focus();
+  });
+
+  els.composerCat.addEventListener('click', () => {
+    if (!els.menu.hidden && menu.anchor === els.composerCat) return closeMenu(true);
+    openMenu(els.composerCat, ui.composerCat ?? null, id => { ui.composerCat = id; renderComposer(); }, 'Category for new task');
+  });
+
+  function onListClick(e) {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const id = btn.closest('.todo').dataset.id;
+    const action = btn.dataset.action;
+    if (action === 'toggle') toggleTodo(id);
+    else if (action === 'delete') deleteTodo(id);
+    else if (action === 'cat') {
+      if (!els.menu.hidden && menu.anchor === btn) return closeMenu(true);
+      const t = state.todos.find(x => x.id === id);
+      openMenu(btn, t.categoryId, catId => setTodoCategory(id, catId), 'Change category');
+    }
+  }
+  els.openList.addEventListener('click', onListClick);
+  els.doneWrap.addEventListener('click', e => {
+    if (e.target.closest('[data-toggledone]')) {
+      ui.doneOpen = !ui.doneOpen;
+      renderList();
+      els.doneWrap.querySelector('[data-toggledone]').focus();
+      return;
+    }
+    onListClick(e);
+  });
+
+  els.chips.addEventListener('click', e => {
+    const f = e.target.closest('[data-filter]');
+    if (f) {
+      ui.filter = f.dataset.filter;
+      // New tasks default to the category being viewed
+      if (ui.filter !== 'all') ui.composerCat = ui.filter === 'none' ? null : ui.filter;
+      render();
+      els.chips.querySelector(`[data-filter="${CSS.escape(ui.filter)}"]`)?.focus();
+      return;
+    }
+    const d = e.target.closest('[data-delcat]');
+    if (d) return deleteCategory(d.dataset.delcat);
+    if (e.target.closest('[data-addcat]')) { ui.addingCat = true; renderChips(); return; }
+    if (e.target.closest('[data-cancelcat]')) {
+      ui.addingCat = false; renderChips(); els.chips.querySelector('[data-addcat]').focus();
+    }
+  });
+  els.chips.addEventListener('submit', e => {
+    if (e.target.id === 'catForm') { e.preventDefault(); addCategory($('catName').value); }
+  });
+  els.chips.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && ui.addingCat) {
+      ui.addingCat = false; renderChips(); els.chips.querySelector('[data-addcat]').focus();
+    }
+  });
+
+  els.exportBtn.addEventListener('click', exportData);
+  els.importBtn.addEventListener('click', () => els.importFile.click());
+  els.importFile.addEventListener('change', () => {
+    const f = els.importFile.files[0];
+    els.importFile.value = '';
+    if (f) importData(f);
+  });
+  els.clearBtn.addEventListener('click', clearAll);
+
+  // Keep several open tabs in sync
+  window.addEventListener('storage', e => {
+    if (e.key === KEY || e.key === null) { state = load() || seed(); render(); }
+  });
+
+  // Keep "today" and "this week" counts right if the page stays open overnight
+  setInterval(renderStats, 60 * 1000);
+
+  render();
+})();
+</script>
+</body>
+</html>

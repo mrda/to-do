@@ -1,0 +1,8 @@
+# Vim swap and backup files
+*.swp
+*.swo
+*~
+
+# OS clutter
+.DS_Store
+Thumbs.db
